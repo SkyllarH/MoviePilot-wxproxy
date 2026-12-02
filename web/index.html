@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>企业微信代理服务</title>
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      --ink: #eaf2ef; --muted: #9baea8; --line: #2a3935;
+      --mint: #9cf2cb; --mono: ui-monospace, SFMono-Regular, monospace;
+    }
+    body {
+      min-height: 100svh; margin: 0; color: var(--ink);
+      background: radial-gradient(ellipse at 48% 0%, #1c3730, #101816 54%);
+      font: 16px/1.5 system-ui, sans-serif;
+    }
+    main { width: min(920px, 100% - 40px); margin: auto; }
+    header, footer { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    header { min-height: 88px; border-bottom: 1px solid var(--line); }
+    h1 { margin: 0; font: 700 22px/1 var(--mono); letter-spacing: -.055em; }
+    button {
+      padding: 9px 14px; border: 1px solid #425950; border-radius: 8px;
+      color: var(--ink); background: #1b2c27; font: inherit; font-size: 13px; cursor: pointer;
+    }
+    button:hover { background: #284037; }
+    button:disabled { opacity: .65; cursor: wait; }
+    button:focus-visible { outline: 2px solid var(--mint); outline-offset: 4px; }
+    .hero {
+      --signal: var(--mint);
+      position: relative; isolation: isolate; overflow: hidden;
+      display: grid; align-content: end; min-height: 330px; margin-top: 36px;
+      padding: clamp(24px, 5vw, 48px);
+      background: linear-gradient(125deg, #192a25, #121c19);
+      border: 1px solid #395046; border-radius: 24px;
+    }
+    .hero[data-state="error"] { --signal: #ffae9d; }
+    .hero::before {
+      content: ""; position: absolute; z-index: -1; inset: 0;
+      background-image: linear-gradient(#b9f7d112 1px, transparent 1px),
+                        linear-gradient(90deg, #b9f7d112 1px, transparent 1px);
+      background-size: 30px 30px;
+      mask-image: linear-gradient(110deg, transparent 32%, #000);
+    }
+    .signal {
+      position: absolute; z-index: -1; top: 50%; right: 13%;
+      width: clamp(105px, 19vw, 174px); aspect-ratio: 1; border-radius: 50%;
+      transform: translateY(-50%); border: 1px solid var(--signal);
+      background: radial-gradient(circle, var(--signal) 0 5%, transparent 6% 21%, #83d6ae40 22% 23%, transparent 24% 36%, #83d6ae40 37% 38%, transparent 39%);
+      opacity: .46;
+    }
+    .scope { margin: 0; color: #b4c6bf; font-size: 14px; }
+    h2 {
+      margin: 6px 0 10px; color: var(--signal);
+      font: 750 clamp(56px, 11vw, 108px)/.95 var(--mono); letter-spacing: -.085em;
+    }
+    .description { margin: 0; color: var(--ink); font-size: 16px; }
+    dl {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      margin: 16px 0 0; border: 1px solid var(--line); border-radius: 14px; background: #151f1b;
+    }
+    dl div { padding: 17px clamp(12px, 3vw, 24px); }
+    dl div + div { border-left: 1px solid var(--line); }
+    dt { color: var(--muted); font-size: 13px; }
+    dd { margin: 5px 0 0; overflow-wrap: anywhere; font: 600 15px/1.4 var(--mono); }
+    footer { margin: 20px 0 36px; color: var(--muted); font-size: 13px; }
+    @media (max-width: 520px) {
+      header { min-height: 68px; }
+      .hero { min-height: 265px; margin-top: 20px; }
+      .signal { top: 35%; right: 11%; opacity: .28; }
+      dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      dl div:nth-child(3) { border-left: 0; }
+      dl div:nth-child(n+3) { border-top: 1px solid var(--line); }
+      footer { align-items: flex-start; flex-direction: column; gap: 6px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>企业微信代理服务</h1>
+      <button id="check" type="button" hidden>立即检测</button>
+    </header>
+    <section class="hero" id="hero" data-state="ok" aria-live="polite" aria-atomic="true">
+      <div class="signal" aria-hidden="true"></div>
+      <p class="scope" id="scope">代理入口</p>
+      <h2 id="status">OK</h2>
+      <p class="description" id="description">代理入口可访问</p>
+    </section>
+    <dl>
+      <div><dt>企业微信连接</dt><dd id="upstream">检测中</dd></div>
+      <div><dt>最近响应</dt><dd id="latency">—</dd></div>
+      <div><dt>HTTP 状态</dt><dd id="http-status">—</dd></div>
+      <div><dt>检测时间</dt><dd id="checked-at">—</dd></div>
+    </dl>
+    <footer>
+      <span>企业微信通知请在 MoviePilot 中测试</span>
+      <span id="interval" hidden>每 30 秒自动检测</span>
+    </footer>
+  </main>
+  <script>
+    const button = document.querySelector('#check');
+    const hero = document.querySelector('#hero');
+    const status = document.querySelector('#status');
+    const description = document.querySelector('#description');
+    const latency = document.querySelector('#latency');
+    const httpStatus = document.querySelector('#http-status');
+    const upstream = document.querySelector('#upstream');
+    const upstreamLabels = {
+      reachable: '可达',
+      unreachable: '不可达',
+      checking: '检测中',
+    };
+    const checkedAt = document.querySelector('#checked-at');
+    const formatTime = new Intl.DateTimeFormat('zh-CN', { timeStyle: 'medium' });
+
+    async function checkProxy() {
+      if (button.disabled) return;
+      button.disabled = true;
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 5000);
+      const started = performance.now();
+
+      try {
+        const response = await fetch('/', {
+          method: 'HEAD',
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        hero.dataset.state = response.ok ? 'ok' : 'error';
+        status.textContent = response.ok ? 'OK' : '异常';
+        description.textContent = response.ok ? '代理入口可访问' : '代理入口返回错误';
+        latency.textContent = String(Math.round(performance.now() - started)) + ' ms';
+        httpStatus.textContent = String(response.status);
+        const upstreamState = response.headers.get('X-Wxproxy-Upstream');
+        upstream.textContent = upstreamLabels[upstreamState] ?? '未知';
+      } catch {
+        hero.dataset.state = 'error';
+        status.textContent = '异常';
+        description.textContent = '当前无法连接代理入口';
+        latency.textContent = '—';
+        httpStatus.textContent = '—';
+        upstream.textContent = '未知';
+      } finally {
+        clearTimeout(timeout);
+        checkedAt.textContent = formatTime.format(new Date());
+        button.disabled = false;
+      }
+    }
+
+    const protocol = location.protocol === 'https:' ? 'HTTPS' : 'HTTP';
+    document.querySelector('#scope').textContent = '代理入口 · ' + protocol;
+    button.hidden = false;
+    document.querySelector('#interval').hidden = false;
+    button.addEventListener('click', checkProxy);
+    checkProxy();
+    setInterval(checkProxy, 30000);
+  </script>
+</body>
+</html>

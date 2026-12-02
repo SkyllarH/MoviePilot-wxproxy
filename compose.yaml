@@ -1,0 +1,28 @@
+name: wxproxy
+
+services:
+  wxproxy:
+    container_name: wxproxy
+    image: ${WXPROXY_IMAGE:-wxproxy:1.0.1}
+    build: .
+    restart: unless-stopped
+    environment:
+      WXPROXY_HTTP_ONLY: ${WXPROXY_HTTP_ONLY:-false}
+    ports:
+      - "${WXPROXY_HTTP_BIND:-127.0.0.1}:18880:18880"
+      - "${WXPROXY_HTTPS_BIND:-127.0.0.1}:18881:18881"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          wget -q -O /dev/null http://127.0.0.1:18880/
+          && { [ "$${WXPROXY_HTTP_ONLY}" = "true" ]
+          || wget --no-check-certificate -q -O /dev/null https://127.0.0.1:18881/; }
+      interval: 30s
+      start_interval: 2s
+      start_period: 10s
+      timeout: 5s
+      retries: 3

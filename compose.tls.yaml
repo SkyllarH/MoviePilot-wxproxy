@@ -1,0 +1,11 @@
+services:
+  wxproxy:
+    environment:
+      WXPROXY_CERT_DIR: /certs
+    volumes:
+      - type: bind
+        source: ./certs
+        target: /certs
+        read_only: true
+        bind:
+          create_host_path: false
