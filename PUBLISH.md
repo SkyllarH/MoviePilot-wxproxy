@@ -21,7 +21,7 @@ docker buildx imagetools inspect skyllarh/wxproxy:1.0.1
 
 ## 2. 发布到 GitHub
 
-若 GitHub 仓库尚未创建，在 GitHub 创建空仓库 `MoviePilot-wxproxy`，并给新增代码选定许可证。提交 Docker Hub 构建使用的同一份代码，推送 `main` 和 `v1.0.1` 标签。
+若 GitHub 仓库尚未创建，在 GitHub 创建空仓库 `MoviePilot-wxproxy`，并随源码提交 `LICENSE` 和 `NOTICE-UPSTREAM.txt`。提交 Docker Hub 构建使用的同一份代码，推送 `main` 和 `v1.0.1` 标签。
 
 ```sh
 git init -b main

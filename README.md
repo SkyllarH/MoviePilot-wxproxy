@@ -101,6 +101,10 @@ docker run -d --name wxproxy \
 
 遇到 OpenResty 502 时，先从反代所在的主机或容器请求上游地址，并查看 `docker logs --tail 30 wxproxy`。如果使用了 `WXPROXY_CERT_DIR`，启动日志里的 `load HTTPS certificate` 表示需要检查文件名、挂载路径或读取权限。
 
+## 许可证
+
+本项目新增代码采用 [PolyForm Noncommercial License 1.0.0](LICENSE)。可按许可证条款为非商业目的使用、修改和分发。商业使用须另行取得权利人授权。
+
 ## 发布与来源
 
 源码和镜像发布步骤见 [PUBLISH.md](PUBLISH.md)。Go 代理核心由本项目实现，接口范围来自 MoviePilot 的企业微信兼容需求。原项目 wxchat-Docker 的 MIT 声明见 [NOTICE-UPSTREAM.txt](NOTICE-UPSTREAM.txt)。
